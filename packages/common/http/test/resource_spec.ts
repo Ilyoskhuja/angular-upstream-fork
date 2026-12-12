@@ -519,6 +519,39 @@ describe('httpResource', () => {
       TestBed.inject(HttpTestingController).expectNone('/data');
     });
 
+    it('should expose the status code and headers of a response cached in TransferState', () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          withHttpTransferCache({includeHeaders: ['X-Total-Count']}),
+        ],
+      });
+
+      globalThis['ngServerMode'] = true;
+      TestBed.inject(HttpClient).get('/data').subscribe();
+      TestBed.inject(HttpTestingController)
+        .expectOne('/data')
+        .flush([1, 2, 3], {status: 203, statusText: 'OK', headers: {'X-Total-Count': '42'}});
+
+      globalThis['ngServerMode'] = false;
+      const injector = TestBed.inject(Injector);
+
+      const res = httpResource(() => '/data', {injector});
+      expect(res.value()).toEqual([1, 2, 3]);
+      expect(res.statusCode()).toBe(203);
+      expect(res.headers()?.get('X-Total-Count')).toBe('42');
+
+      // The metadata is available even when it is read before the value.
+      const other = httpResource(() => '/data', {injector});
+      expect(other.statusCode()).toBe(203);
+      expect(other.headers()?.get('X-Total-Count')).toBe('42');
+      expect(other.value()).toEqual([1, 2, 3]);
+
+      TestBed.inject(HttpTestingController).expectNone('/data');
+    });
+
     it('should not evaluate the request payload during resource initialization', () => {
       let requestEvaluated = false;
       const res = httpResource(

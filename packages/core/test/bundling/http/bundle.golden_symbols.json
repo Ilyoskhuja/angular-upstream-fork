@@ -361,6 +361,7 @@
       "createEnvironmentInjector",
       "createErrorClass",
       "createHostElement",
+      "createInitialResponseReader",
       "createInjector",
       "createInjectorWithoutInjectorInstances",
       "createInvalidObservableTypeError",
